@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0b09">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%230d0b09%27 stroke=%27%23c9a46a%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27serif%27 font-size=%2717%27 fill=%27%23c9a46a%27%3ED%3C/text%3E%3C/svg%3E">
+<title>Demo Hotel · Virtual Showroom · Jahi, Abuja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap">
+<style>
+:root {
+  --ink: #f6f1e9;
+  --dim: rgba(246, 241, 233, 0.62);
+  --faint: rgba(246, 241, 233, 0.16);
+  --glass: rgba(20, 16, 12, 0.58);
+  --brass: #d7b277;
+  --brass-ink: #1b140c;
+  --serif: "Cormorant Garamond", "Times New Roman", serif;
+  --sans: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #0d0b09; color: var(--ink); font-family: var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* Stage: two stacked layers, the camera inside each one pans with the mouse */
+#stage { position: fixed; inset: 0; overflow: hidden; perspective: 1400px; cursor: grab; }
+#stage.dragging { cursor: grabbing; }
+.layer { position: absolute; inset: 0; will-change: transform, opacity, filter; backface-visibility: hidden; }
+.cam { position: absolute; inset: -7%; will-change: transform; }
+.cam img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8,6,4,0.55) 0%, rgba(8,6,4,0) 22%, rgba(8,6,4,0) 58%, rgba(8,6,4,0.72) 100%); }
+
+/* Hotspots live inside the camera so they move with the picture */
+.hs { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+.hs .dot { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(246,241,233,0.18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(246,241,233,0.55); position: relative; transition: transform 0.3s var(--ease-out), background 0.3s; }
+.hs .dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.hs .dot::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1px solid rgba(246,241,233,0.7); animation: ping 2.4s var(--ease-out) infinite; }
+.hs.door .dot { background: rgba(215,178,119,0.32); border-color: var(--brass); }
+.hs.door .dot::before { background: var(--brass); }
+.hs .tag { font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; padding: 7px 12px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--faint); white-space: nowrap; opacity: 0.92; transition: opacity 0.3s, transform 0.3s var(--ease-out); }
+.hs .tag b { color: var(--brass); font-weight: 600; margin-right: 6px; }
+.hs.left { flex-direction: row-reverse; }
+.hs:hover .dot { transform: scale(1.12); background: rgba(246,241,233,0.3); }
+@keyframes ping { 0% { transform: scale(1); opacity: 0.8; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+
+/* Chrome */
+.ui { position: fixed; z-index: 5; pointer-events: none; }
+.ui > * { pointer-events: auto; }
+header.ui { top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 22px 28px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.mark { width: 34px; height: 34px; border: 1px solid var(--brass); border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: 17px; color: var(--brass); font-weight: 600; }
+.brand .nm { font-family: var(--serif); font-size: 20px; letter-spacing: 0.18em; line-height: 1; font-weight: 600; }
+.brand .loc { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--dim); margin-top: 4px; }
+nav.ui { top: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--faint); }
+nav button { padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--dim); transition: color 0.25s, background 0.25s; white-space: nowrap; }
+nav button .k { font-variant-numeric: tabular-nums; opacity: 0.7; margin-right: 6px; }
+nav button:hover { color: var(--ink); }
+nav button.on { color: var(--brass-ink); background: var(--ink); }
+nav button.on .k { opacity: 0.55; }
+.tools { display: flex; gap: 8px; }
+.round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--faint); transition: background 0.25s; }
+.round:hover { background: rgba(246,241,233,0.14); }
+.round svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Title block, bottom left */
+.title { left: 28px; bottom: 74px; max-width: min(640px, 70vw); pointer-events: none; }
+.title .eyebrow { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--brass); font-weight: 600; }
+.title h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(46px, 7.4vw, 112px); line-height: 0.92; letter-spacing: -0.01em; margin-top: 10px; text-shadow: 0 2px 40px rgba(0,0,0,0.35); }
+.title p { margin-top: 14px; font-size: 15px; line-height: 1.55; color: var(--dim); max-width: 440px; }
+.title .line { display: block; overflow: hidden; }
+.title .line > span { display: inline-block; }
+
+/* Angle switcher, bottom centre */
+.angles { left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.angles .lbl { font-size: 12px; color: var(--dim); letter-spacing: 0.06em; min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 6px; }
+.pips i { width: 22px; height: 3px; border-radius: 3px; background: var(--faint); transition: background 0.3s, width 0.3s var(--ease-out); }
+.pips i.on { background: var(--ink); width: 34px; }
+
+/* Room card, right */
+.card { right: 28px; bottom: 74px; width: 312px; padding: 20px 20px 18px; border-radius: 18px; background: var(--glass); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--faint); transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out); }
+.card.off { opacity: 0; transform: translateY(14px); pointer-events: none; }
+.card .top { display: flex; justify-content: space-between; align-items: baseline; }
+.card .kicker { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+.card .price { font-family: var(--serif); font-size: 26px; font-weight: 600; margin-top: 6px; }
+.card .price small { font-family: var(--sans); font-size: 12px; color: var(--dim); font-weight: 500; margin-left: 4px; }
+.card ul { list-style: none; padding: 0; margin: 14px 0 16px; display: grid; gap: 7px; font-size: 13px; color: rgba(246,241,233,0.86); }
+.card li { display: flex; gap: 9px; align-items: baseline; }
+.card li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--brass); flex: none; transform: translateY(-2px); }
+.cta { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 13px 16px; border-radius: 12px; background: var(--brass); color: var(--brass-ink); font-weight: 600; font-size: 14px; transition: transform 0.2s var(--ease-out), filter 0.2s; text-decoration: none; }
+.cta:hover { filter: brightness(1.06); }
+.cta:active { transform: scale(0.98); }
+.cta svg { width: 17px; height: 17px; fill: currentColor; }
+.card .fine { margin-top: 10px; font-size: 11px; color: var(--dim); text-align: center; }
+
+/* Help line + progress */
+.help { left: 28px; bottom: 26px; font-size: 12px; color: var(--dim); display: flex; gap: 16px; align-items: center; }
+.help kbd { font-family: var(--sans); font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--faint); color: var(--ink); margin-right: 4px; }
+.progress { left: 0; right: 0; bottom: 0; height: 2px; background: rgba(246,241,233,0.08); }
+.progress i { display: block; height: 100%; width: 0; background: var(--brass); transition: width 0.9s var(--ease-out); }
+
+/* Turn arrows on the sides */
+.side { top: 50%; transform: translateY(-50%); }
+.side.l { left: 22px; } .side.r { right: 22px; }
+.side .round { width: 48px; height: 48px; }
+
+/* Plan (mini map) */
+.plan { right: 28px; top: 86px; width: 150px; padding: 12px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--faint); transition: opacity 0.5s; }
+.plan.off { opacity: 0; pointer-events: none; }
+.plan .kicker { font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); margin-bottom: 8px; }
+.plan svg { width: 100%; display: block; }
+.plan .rm { fill: rgba(246,241,233,0.06); stroke: rgba(246,241,233,0.35); stroke-width: 1; cursor: pointer; transition: fill 0.3s; }
+.plan .rm.on { fill: rgba(215,178,119,0.3); stroke: var(--brass); }
+.plan text { fill: var(--dim); font-size: 8px; font-family: var(--sans); pointer-events: none; }
+.plan .eye { fill: var(--brass); transition: transform 0.7s var(--ease-out); }
+
+/* Intro veil */
+#veil { position: fixed; inset: 0; z-index: 20; background: #0d0b09; display: grid; place-items: center; transition: opacity 1s var(--ease-out); }
+#veil.gone { opacity: 0; pointer-events: none; }
+#veil .in { text-align: center; }
+#veil .mark { margin: 0 auto 16px; width: 48px; height: 48px; font-size: 22px; }
+#veil .bar { width: 160px; height: 2px; background: var(--faint); margin: 18px auto 0; overflow: hidden; border-radius: 2px; }
+#veil .bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width 0.3s; }
+#veil .t { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--dim); }
+
+.toast { left: 50%; top: 84px; transform: translateX(-50%); font-size: 12.5px; padding: 8px 14px; border-radius: 999px; background: var(--glass); border: 1px solid var(--faint); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.toast.show { opacity: 1; }
+
+@media (max-width: 820px) {
+  header.ui { padding: calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  .brand .nm { font-size: 16px; } .brand .loc { display: none; }
+  nav.ui { top: auto; bottom: calc(18px + env(safe-area-inset-bottom)); max-width: calc(100vw - 24px); overflow-x: auto; }
+  nav button { padding: 9px 12px; font-size: 12.5px; }
+  .title { left: 18px; bottom: calc(172px + env(safe-area-inset-bottom)); }
+  .title p { display: none; }
+  .card { left: 12px; right: 12px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .card .top { display: block; flex: 1; } .card ul, .card .fine { display: none; }
+  .card .price { font-size: 20px; margin-top: 2px; }
+  .card .cta { width: auto; padding: 11px 14px; }
+  .angles { bottom: auto; top: calc(70px + env(safe-area-inset-top)); }
+  .help, .plan { display: none; }
+  .side.l { left: 10px; } .side.r { right: 10px; }
+  .side .round { width: 42px; height: 42px; }
+  .hs .tag { font-size: 11.5px; padding: 6px 10px; }
+  .hs .dot { width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs .dot::after { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="veil"><div class="in"><div class="mark">D</div><div class="t">Opening the doors</div><div class="bar"><i id="load"></i></div></div></div>
+
+<div id="stage"></div>
+
+<header class="ui">
+  <div class="brand"><div class="mark">D</div><div><div class="nm">DEMO HOTEL</div><div class="loc">Jahi · Abuja</div></div></div>
+  <div class="tools">
+    <button class="round" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</header>
+
+<nav class="ui" id="nav" aria-label="Rooms"></nav>
+
+<div class="ui title" id="title"></div>
+
+<div class="ui side l"><button class="round" id="tl" aria-label="Look left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+<div class="ui side r"><button class="round" id="tr" aria-label="Look right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+
+<div class="ui angles"><div class="pips" id="pips"></div><div class="lbl" id="alabel"></div></div>
+
+<aside class="ui card off" id="card"></aside>
+<div class="ui plan off" id="plan"></div>
+
+<div class="ui help" id="help"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>rooms</span><span><kbd>←</kbd><kbd>→</kbd>turn</span><span><kbd>0</kbd>outside</span><span>Move or drag to look around</span></div>
+<div class="ui toast" id="toast"></div>
+<div class="ui progress"><i id="prog"></i></div>
+
+<script>
+/* ---------- The hotel, as data ---------- */
+const WHATSAPP = "2349035550895"; // demo number: swap for the hotel's own
+const SUITES = {
+  std: {
+    name: "Standard Suite", door: 1, price: "₦65,000",
+    perks: ["Lounge, bedroom and private bathroom", "Queen bed, work desk, wardrobe", "Air-conditioning in every room", "55\" smart TV, fast Wi-Fi", "24-hour power and security"],
+  },
+  elt: {
+    name: "Elite Suite", door: 2, price: "₦120,000",
+    perks: ["Large lounge with 6-seat dining", "King bed and lit walk-in wardrobe", "Freestanding bathtub and rain shower", "65\" smart TV, fast Wi-Fi", "24-hour power, security and concierge"],
+  },
+};
+const ROOMS = { lounge: "Lounge", bed: "Bedroom", bath: "Bathroom" };
+
+/* Every picture the visitor can stand in. x / y are percentages of the picture. */
+const SCENES = {
+  "out-street": { img: "img/01-street.jpg", place: "out", room: "street", angle: 0,
+    eyebrow: "Welcome", title: ["Demo Hotel", "Jahi, Abuja"], text: "A quiet compound of two private suites. Walk through the gate and choose your door.",
+    hs: [{ x: 42, y: 56, label: "Walk through the gate", go: "out-compound" }] },
+  "out-compound": { img: "img/02-compound.jpg", place: "out", room: "compound", angle: 1,
+    eyebrow: "The compound", title: ["Choose", "your door"], text: "Door one opens to the Standard Suite. Door two opens to the Elite Suite.",
+    hs: [{ x: 42, y: 56, label: "Standard", key: 1, go: "std-lounge-0", door: true, left: true }, { x: 53.5, y: 56, label: "Elite", key: 2, go: "elt-lounge-0", door: true }] },
+};
+const HS = {
+  // hotspots placed on the real pictures (x / y = % of the picture)
+  "std-lounge-0": [{ x: 27, y: 42, label: "Bedroom", go: "std-bed-0" }],
+  "std-lounge-1": [{ x: 30, y: 42, label: "Back outside", go: "out-compound", back: true }],
+  "std-bed-0": [{ x: 14, y: 55, label: "Lounge", go: "std-lounge-0", back: true }],
+  "std-bed-1": [{ x: 20, y: 42, label: "Bathroom", go: "std-bath-0" }],
+  "std-bath-0": [{ x: 86, y: 58, label: "Bedroom", go: "std-bed-1", back: true, left: true }],
+  "std-bath-1": [{ x: 14, y: 55, label: "Bedroom", go: "std-bed-1", back: true }],
+  "elt-lounge-0": [{ x: 26, y: 42, label: "Bedroom", go: "elt-bed-0" }],
+  "elt-lounge-1": [{ x: 45, y: 45, label: "Back outside", go: "out-compound", back: true }],
+  "elt-bed-0": [{ x: 17, y: 48, label: "Lounge", go: "elt-lounge-0", back: true }],
+  "elt-bed-1": [{ x: 60, y: 36, label: "Bathroom", go: "elt-bath-0" }],
+  "elt-bath-0": [{ x: 86, y: 60, label: "Bedroom", go: "elt-bed-1", back: true, left: true }],
+  "elt-bath-1": [{ x: 14, y: 50, label: "Bedroom", go: "elt-bed-1", back: true }],
+};
+const VIEWS = { lounge: ["From the door", "Looking back"], bed: ["Facing the bed", "From the side"], bath: ["From the door", "At the mirror"] };
+for (const s of ["std", "elt"]) for (const r of Object.keys(ROOMS)) for (const a of [0, 1]) {
+  const id = `${s}-${r}-${a}`;
+  SCENES[id] = { img: `img/${s}-${r}-${a}.jpg`, place: s, room: r, angle: a, hs: HS[id] || [] };
+}
+const ORDER = ["out-street", "out-compound", "std-lounge-0", "std-lounge-1", "std-bed-0", "std-bed-1", "std-bath-0", "std-bath-1", "elt-lounge-0", "elt-lounge-1", "elt-bed-0", "elt-bed-1", "elt-bath-0", "elt-bath-1"];
+
+/* ---------- Elements ---------- */
+const $ = (id) => document.getElementById(id);
+const stage = $("stage"), nav = $("nav"), titleEl = $("title"), card = $("card"), plan = $("plan");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let current = null, busy = false, layer = null;
+
+/* ---------- Preload ---------- */
+const cache = {};
+function load(src) {
+  if (!cache[src]) cache[src] = new Promise((res) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = () => res(i); i.src = src; });
+  return cache[src];
+}
+
+/* ---------- Camera: mouse look + drag + gentle drift ---------- */
+const look = { x: 0, y: 0, tx: 0, ty: 0, drag: null };
+stage.addEventListener("pointermove", (e) => {
+  if (look.drag) {
+    look.tx = clamp(look.drag.tx - (e.clientX - look.drag.x) / innerWidth * 2.2, -1, 1);
+    look.ty = clamp(look.drag.ty - (e.clientY - look.drag.y) / innerHeight * 2.2, -1, 1);
+    if (Math.abs(e.clientX - look.drag.x) > 6) look.drag.moved = true;
+  } else if (e.pointerType === "mouse") {
+    look.tx = (e.clientX / innerWidth - 0.5) * 2;
+    look.ty = (e.clientY / innerHeight - 0.5) * 2;
+  }
+});
+stage.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".hs")) return;
+  look.drag = { x: e.clientX, y: e.clientY, tx: look.tx, ty: look.ty, moved: false, t: performance.now() };
+  stage.classList.add("dragging");
+});
+addEventListener("pointerup", (e) => {
+  if (!look.drag) return;
+  const d = look.drag; look.drag = null; stage.classList.remove("dragging");
+  // a quick sideways swipe turns to the other angle
+  const dx = e.clientX - d.x, dt = performance.now() - d.t;
+  if (e.pointerType !== "mouse" && Math.abs(dx) > 70 && dt < 450) turn(dx < 0 ? 1 : -1);
+});
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function tick(t) {
+  const k = reduce ? 1 : 0.06;
+  look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k;
+  const driftX = reduce ? 0 : Math.sin(t / 5200) * 0.06, driftY = reduce ? 0 : Math.cos(t / 6100) * 0.04;
+  if (layer) {
+    const cam = layer.querySelector(".cam");
+    const px = -(look.x + driftX) * 5.6, py = -(look.y + driftY) * 4.2; // percent of the oversized camera
+    cam.style.transform = `translate3d(${px}%, ${py}%, 0) rotateY(${(look.x + driftX) * -2.2}deg)`;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* ---------- Building a layer ---------- */
+function build(id) {
+  const s = SCENES[id];
+  const el = document.createElement("div"); el.className = "layer";
+  const cam = document.createElement("div"); cam.className = "cam";
+  const img = document.createElement("img"); img.src = s.img; img.alt = sceneLabel(id); img.draggable = false;
+  cam.appendChild(img);
+  for (const h of s.hs) {
+    const b = document.createElement("button");
+    b.className = "hs" + (h.door ? " door" : "") + (h.left ? " left" : "");
+    b.style.left = h.x + "%"; b.style.top = h.y + "%";
+    b.innerHTML = `<span class="dot"></span><span class="tag">${h.key ? `<b>Door ${h.key}</b>` : ""}${h.label}</span>`;
+    b.setAttribute("aria-label", h.label);
+    b.addEventListener("click", (e) => { e.stopPropagation(); go(h.go, h.back ? "back" : "walk", h); });
+    cam.appendChild(b);
+  }
+  el.appendChild(cam);
+  const sh = document.createElement("div"); sh.className = "shade"; el.appendChild(sh);
+  return el;
+}
+
+/* ---------- Moving between pictures ---------- */
+async function go(id, mode = "walk", from = null) {
+  if (busy || id === current || !SCENES[id]) return;
+  busy = true;
+  await load(SCENES[id].img);
+  const next = build(id), prev = layer;
+  stage.appendChild(next);
+  const dur = reduce ? 1 : 1;
+  const anims = [];
+  if (!prev || reduce) {
+    anims.push(next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 250 : 1400, easing: "ease-out", fill: "both" }));
+  } else if (mode === "walk") {
+    // push into the picture towards the spot that was clicked, then arrive
+    const ox = from ? from.x : 50, oy = from ? from.y : 50;
+    prev.style.transformOrigin = `${ox}% ${oy}%`;
+    anims.push(prev.animate([{ transform: "scale(1)", opacity: 1, filter: "blur(0px)" }, { transform: "scale(2.1)", opacity: 0, filter: "blur(10px)" }], { duration: 1100, easing: "cubic-bezier(.55,0,.75,.35)", fill: "both" }));
+    anims.push(next.animate([{ transform: "scale(1.22)", opacity: 0, filter: "blur(8px)" }, { transform: "scale(1)", opacity: 1, filter: "blur(0px)" }], { duration: 1300, delay: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
+  } else if (mode === "back") {
+    anims.push(prev.animate([{ transform: "scale(1)", opacity: 1, filter: "blur(0px)" }, { transform: "scale(0.82)", opacity: 0, filter: "blur(8px)" }], { duration: 950, easing: "cubic-bezier(.55,0,.75,.35)", fill: "both" }));
+    anims.push(next.animate([{ transform: "scale(1.35)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 1300, delay: 350, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
+  } else {
+    // turning your head: the old view swings out one side, the new one swings in from the other
+    const d = mode === "right" ? 1 : -1;
+    anims.push(prev.animate([{ transform: "translateX(0) rotateY(0deg)", opacity: 1, filter: "blur(0px)" }, { transform: `translateX(${-d * 38}%) rotateY(${d * 24}deg)`, opacity: 0, filter: "blur(6px)" }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" }));
+    anims.push(next.animate([{ transform: `translateX(${d * 38}%) rotateY(${-d * 24}deg)`, opacity: 0, filter: "blur(6px)" }, { transform: "translateX(0) rotateY(0deg)", opacity: 1, filter: "blur(0px)" }], { duration: 1000, easing: "cubic-bezier(.65,0,.35,1)", fill: "both" }));
+  }
+  const old = current; current = id; layer = next;
+  if (mode === "left" || mode === "right") { look.x = look.tx = -look.tx * 0.4; }
+  else { look.x *= 0.3; look.y *= 0.3; }
+  render(old);
+  await Promise.all(anims.map((a) => a.finished.catch(() => {})));
+  for (const a of anims) { try { a.commitStyles(); } catch (e) {} a.cancel(); }
+  next.style.transform = ""; next.style.opacity = ""; next.style.filter = "";
+  if (prev) prev.remove();
+  busy = false;
+  // warm up the neighbours
+  for (const h of SCENES[id].hs) load(SCENES[h.go].img);
+  const sib = sibling(id, 1); if (sib) load(SCENES[sib].img);
+}
+
+function sibling(id, dir) {
+  const s = SCENES[id];
+  if (s.place === "out") return null;
+  return `${s.place}-${s.room}-${(s.angle + (dir > 0 ? 1 : 1)) % 2}`;
+}
+function turn(dir) {
+  const s = SCENES[current];
+  if (!s || s.place === "out") { if (current === "out-street" && dir > 0) go("out-compound", "walk", { x: 42, y: 56 }); else if (current === "out-compound" && dir < 0) go("out-street", "back"); return; }
+  go(sibling(current, dir), dir > 0 ? "right" : "left");
+}
+function roomJump(place, room) {
+  const id = `${place}-${room}-0`;
+  const s = SCENES[current];
+  const order = ["lounge", "bed", "bath"];
+  const mode = s && s.place === place && order.indexOf(room) < order.indexOf(s.room) ? "back" : "walk";
+  go(id, mode);
+}
+
+/* ---------- Words on screen ---------- */
+function sceneLabel(id) {
+  const s = SCENES[id];
+  return s.place === "out" ? s.title.join(" ") : `${SUITES[s.place].name}, ${ROOMS[s.room]}`;
+}
+function render(prevId) {
+  const s = SCENES[current], prev = prevId ? SCENES[prevId] : null;
+  // nav is different outside and inside a suite
+  let items;
+  if (s.place === "out") items = [[1, "Door 1 · Standard", () => go("std-lounge-0", "walk", { x: 42, y: 56 })], [2, "Door 2 · Elite", () => go("elt-lounge-0", "walk", { x: 53.5, y: 56 })]];
+  else items = [[1, "Lounge", () => roomJump(s.place, "lounge"), s.room === "lounge"], [2, "Bedroom", () => roomJump(s.place, "bed"), s.room === "bed"], [3, "Bathroom", () => roomJump(s.place, "bath"), s.room === "bath"], [0, "Outside", () => go("out-compound", "back")]];
+  nav.innerHTML = "";
+  items.forEach(([k, label, fn, on]) => {
+    const b = document.createElement("button"); b.innerHTML = `<span class="k">[${k}]</span>${label}`;
+    if (on) b.className = "on"; b.onclick = fn; b.dataset.key = k; nav.appendChild(b);
+  });
+
+  // title: animate only when the words change
+  let eyebrow, lines, text;
+  if (s.place === "out") { eyebrow = s.eyebrow; lines = s.title; text = s.text; }
+  else { eyebrow = `Door ${SUITES[s.place].door} · ${SUITES[s.place].name}`; lines = [ROOMS[s.room]]; text = ""; }
+  const sig = eyebrow + lines.join("|");
+  if (titleEl.dataset.sig !== sig) {
+    titleEl.dataset.sig = sig;
+    titleEl.innerHTML = `<div class="eyebrow">${eyebrow}</div><h1>${lines.map((l) => `<span class="line"><span>${l}</span></span>`).join("")}</h1>${text ? `<p>${text}</p>` : ""}`;
+    if (!reduce) {
+      titleEl.querySelectorAll(".line > span").forEach((el, i) => el.animate([{ transform: "translateY(105%)" }, { transform: "translateY(0)" }], { duration: 1100, delay: 650 + i * 90, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
+      titleEl.querySelectorAll(".eyebrow, p").forEach((el) => el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 800, delay: 800, easing: "ease-out", fill: "both" }));
+    }
+  }
+
+  // angle pips
+  const pips = $("pips"), n = s.place === "out" ? 2 : 2, a = s.angle;
+  pips.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i === a ? "on" : ""}"></i>`).join("");
+  $("alabel").textContent = s.place === "out" ? (s.room === "street" ? "The street" : "The compound") : VIEWS[s.room][a];
+
+  // suite card
+  if (s.place === "out") card.classList.add("off");
+  else {
+    const su = SUITES[s.place];
+    const msg = encodeURIComponent(`Hello Demo Hotel, I just toured the ${su.name} online. Is it available? My dates are: `);
+    card.innerHTML = `<div class="top"><div><div class="kicker">Door ${su.door} · ${su.name}</div><div class="price">${su.price}<small>/ night</small></div></div></div>
+      <ul>${su.perks.map((p) => `<li>${p}</li>`).join("")}</ul>
+      <a class="cta" href="https://wa.me/${WHATSAPP}?text=${msg}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Reserve on WhatsApp</a>
+      <div class="fine">Sample prices for this demo</div>`;
+    card.classList.remove("off");
+  }
+
+  // floor plan
+  if (s.place === "out") plan.classList.add("off");
+  else {
+    const rooms = { lounge: [6, 50, 88, 46], bed: [6, 6, 52, 42], bath: [60, 6, 34, 42] };
+    const eyes = { lounge: [[30, 88, -90], [70, 60, 90]], bed: [[30, 44, -90], [50, 14, 120]], bath: [[70, 44, -90], [86, 14, 120]] };
+    const [ex, ey, rot] = eyes[s.room][a];
+    plan.innerHTML = `<div class="kicker">${SUITES[s.place].name}</div><svg viewBox="0 0 100 102">
+      ${Object.entries(rooms).map(([r, [x, y, w, h]]) => `<rect class="rm ${r === s.room ? "on" : ""}" data-room="${r}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x + 5}" y="${y + 11}">${ROOMS[r]}</text>`).join("")}
+      <g class="eye" style="transform: translate(${ex}px, ${ey}px) rotate(${rot}deg)"><circle r="3.2"/><path d="M0 0 L14 -7 L14 7 Z" opacity="0.35"/></g></svg>`;
+    plan.querySelectorAll(".rm").forEach((r) => r.addEventListener("click", () => roomJump(s.place, r.dataset.room)));
+    plan.classList.remove("off");
+  }
+
+  $("prog").style.width = ((ORDER.indexOf(current) + 1) / ORDER.length) * 100 + "%";
+  history.replaceState(null, "", "#" + current);
+}
+
+/* ---------- Keys, wheel, buttons ---------- */
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const s = SCENES[current]; if (!s) return;
+  if (e.key === "ArrowRight" || e.key === "d") turn(1);
+  else if (e.key === "ArrowLeft" || e.key === "a") turn(-1);
+  else if (e.key === "ArrowUp" || e.key === "w") { const h = s.hs.find((h) => !h.back); if (h) go(h.go, "walk", h); }
+  else if (e.key === "ArrowDown" || e.key === "s" || e.key === "Escape") { const h = s.hs.find((h) => h.back); if (h) go(h.go, "back"); else if (current === "out-compound") go("out-street", "back"); }
+  else if (/^[0-3]$/.test(e.key)) { const b = nav.querySelector(`[data-key="${e.key}"]`); if (b) b.click(); }
+  else if (e.key === "f") toggleFS();
+});
+let wheelLock = 0;
+addEventListener("wheel", (e) => {
+  const now = performance.now(); if (now < wheelLock || Math.abs(e.deltaY) < 30) return;
+  wheelLock = now + 1400;
+  const i = ORDER.indexOf(current), j = clamp(i + (e.deltaY > 0 ? 1 : -1), 0, ORDER.length - 1);
+  if (j === i) return;
+  const a = SCENES[current], b = SCENES[ORDER[j]];
+  const mode = a.place === b.place && a.room === b.room ? (j > i ? "right" : "left") : (j > i ? "walk" : "back");
+  go(ORDER[j], mode);
+}, { passive: true });
+$("tl").onclick = () => turn(-1);
+$("tr").onclick = () => turn(1);
+function toggleFS() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+$("fs").onclick = toggleFS;
+
+/* ---------- Start ---------- */
+(async () => {
+  const first = location.hash.slice(1) in SCENES ? location.hash.slice(1) : "out-street";
+  const must = [SCENES[first].img, SCENES["out-compound"].img];
+  let done = 0;
+  await Promise.all(must.map((src) => load(src).then(() => { done++; $("load").style.width = (done / must.length) * 100 + "%"; })));
+  $("veil").classList.add("gone");
+  go(first, "fade");
+  // the rest load quietly in the background
+  setTimeout(() => ORDER.forEach((id) => load(SCENES[id].img)), 1200);
+  const t = $("toast"); t.textContent = matchMedia("(pointer: coarse)").matches ? "Drag to look around · tap the circles to walk" : "Move your mouse to look around · click the circles to walk";
+  setTimeout(() => t.classList.add("show"), 1800); setTimeout(() => t.classList.remove("show"), 6500);
+})();
+</script>
+</body>
+</html>

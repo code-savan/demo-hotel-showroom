@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Demo Hotel · Elite Suite 360</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%230d0b09%27 stroke=%27%23c9a46a%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27serif%27 font-size=%2717%27 fill=%27%23c9a46a%27%3ED%3C/text%3E%3C/svg%3E">
+<link rel="modulepreload" href="vendor/three.min.js">
+<link rel="preload" as="image" href="pano/elt-compound.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap">
+<style>
+:root { --ink: #f6f1e9; --dim: rgba(246,241,233,.62); --brass: #c9a46a; --glass: rgba(16,13,10,.46); --serif: "Cormorant Garamond", Georgia, serif; --sans: "Manrope", system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #0d0b09; color: var(--ink); font-family: var(--sans); overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+#view { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+#view.drag { cursor: grabbing; }
+canvas { display: block; }
+#fade { position: fixed; inset: 0; background: #0d0b09; opacity: 0; pointer-events: none; transition: opacity .32s ease; }
+#fade.on { opacity: 1; }
+#loader { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0b09; transition: opacity .6s ease; z-index: 20; }
+#loader.done { opacity: 0; pointer-events: none; }
+#loader .ring { width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(201,164,106,.25); border-top-color: var(--brass); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* hotspots */
+#spots { position: fixed; inset: 0; pointer-events: none; }
+.spot { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; border: 0; background: none; color: var(--ink); display: grid; justify-items: center; gap: 8px; transform: translate(-50%, -50%); }
+.spot .ring { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(246,241,233,.9); background: rgba(16,13,10,.28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; transition: transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
+.spot .ring::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.spot::before { content: ""; position: absolute; top: 0; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(246,241,233,.5); animation: pulse 2.2s ease-out infinite; }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
+.spot .lb { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); opacity: 0; transform: translateY(-4px); transition: .25s; white-space: nowrap; }
+.spot:hover .ring { transform: scale(1.1); background: rgba(201,164,106,.35); }
+.spot:hover .lb, .spot:focus-visible .lb { opacity: 1; transform: none; }
+@media (hover: none) { .spot .lb { opacity: 1; transform: none; } }
+
+/* minimal chrome */
+.brand { position: fixed; top: calc(18px + env(safe-area-inset-top)); left: 20px; display: flex; align-items: center; gap: 10px; pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.brand .mark { width: 30px; height: 30px; border: 1px solid var(--brass); border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); font-size: 15px; color: var(--brass); font-weight: 600; background: rgba(13,11,9,.3); }
+.brand .where { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: var(--ink); }
+.hint { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 12px; color: var(--dim); background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 99px; transition: opacity .8s; pointer-events: none; white-space: nowrap; }
+.hint.gone { opacity: 0; }
+@media (max-width: 640px) { .hint { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+
+/* suite pill that expands */
+.suite { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); width: 168px; background: var(--glass); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(246,241,233,.14); border-radius: 22px; overflow: hidden; transition: width .45s cubic-bezier(.2,.8,.2,1), border-radius .45s; }
+.suite.open { width: min(320px, calc(100vw - 36px)); border-radius: 18px; }
+.suite .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 16px; background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit; }
+.suite .top b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+.suite .top span { font-size: 12px; color: var(--dim); }
+.suite .top i { width: 8px; height: 8px; border-right: 1.5px solid var(--dim); border-top: 1.5px solid var(--dim); transform: rotate(-45deg); transition: transform .35s; margin-top: 3px; }
+.suite.open .top i { transform: rotate(135deg); margin-top: -3px; }
+.suite .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.2,.8,.2,1); }
+.suite.open .more { grid-template-rows: 1fr; }
+.suite .more > div { overflow: hidden; }
+.suite .in { padding: 0 16px 16px; opacity: 0; transition: opacity .3s; }
+.suite.open .in { opacity: 1; transition-delay: .15s; }
+.suite .price { font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.suite .price small { font-family: var(--sans); font-size: 12px; color: var(--dim); font-weight: 500; margin-left: 3px; }
+.suite ul { list-style: none; margin: 10px 0 14px; display: grid; gap: 6px; }
+.suite li { font-size: 13px; color: var(--dim); padding-left: 14px; position: relative; }
+.suite li::before { content: ""; position: absolute; left: 0; top: 8px; width: 5px; height: 1px; background: var(--brass); }
+.suite a { display: block; text-align: center; text-decoration: none; background: var(--ink); color: #14110d; font-weight: 600; font-size: 13px; padding: 12px; border-radius: 12px; }
+.suite a:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) { .spot::before { animation: none; } * { transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="spots"></div>
+<div class="brand"><div class="mark">D</div><div class="where" id="where">Compound</div></div>
+<div class="hint" id="hint">Drag to look around · tap a circle to move</div>
+
+<div class="suite" id="suite">
+  <button class="top" id="suiteBtn" aria-expanded="false"><span><b>Elite</b> &nbsp;·&nbsp; ₦120k</span><i></i></button>
+  <div class="more"><div><div class="in">
+    <div class="price">₦120,000<small>/ night</small></div>
+    <ul>
+      <li>Large lounge with 6-seat dining</li>
+      <li>King bed and lit walk-in wardrobe</li>
+      <li>Freestanding bathtub and rain shower</li>
+      <li>65" smart TV, fast Wi-Fi</li>
+      <li>24-hour power, security and concierge</li>
+    </ul>
+    <a id="wa" target="_blank" rel="noopener">Book on WhatsApp</a>
+  </div></div></div>
+</div>
+<div id="fade"></div>
+<div id="loader"><div class="ring"></div></div>
+
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+
+const WHATSAPP = "2349035550895"; // demo number
+document.getElementById("wa").href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello, I'd like to book the Elite Suite at Demo Hotel.")}`;
+
+// u/v = position on the picture (0..1). yaw = where you face on arrival (u).
+const SCENES = {
+  compound: { name: "Compound", img: "pano/elt-compound.jpg", face: 0.44, spots: [{ u: 0.436, v: 0.52, label: "Elite · Door 2", go: "lounge", key: "1" }] },
+  lounge:   { name: "Elite · Lounge", img: "pano/elt-lounge.jpg", face: 0.5, spots: [{ u: 0.43, v: 0.5, label: "Bedroom", go: "bed", key: "2" }, { u: 0.183, v: 0.53, label: "Outside", go: "compound", key: "0" }] },
+  bed:      { name: "Elite · Bedroom", img: "pano/elt-bed.jpg", face: 0.5, spots: [{ u: 0.365, v: 0.52, label: "Bathroom", go: "bath", key: "3" }, { u: 0.165, v: 0.56, label: "Lounge", go: "lounge", key: "1" }] },
+  bath:     { name: "Elite · Bathroom", img: "pano/elt-bath.jpg", face: 0.5, spots: [{ u: 0.83, v: 0.55, label: "Bedroom", go: "bed", key: "2" }] },
+};
+const KEYS = { "0": "compound", "1": "lounge", "2": "bed", "3": "bath" };
+
+// cylinder that wraps the wide picture around you
+const ARC = THREE.MathUtils.degToRad(180), R = 10, ASPECT = 6336 / 2688;
+const H = (R * ARC) / ASPECT;
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 100);
+camera.rotation.order = "YXZ";
+const geo = new THREE.CylinderGeometry(R, R, H, 128, 1, true, Math.PI - ARC / 2, ARC);
+geo.scale(-1, 1, 1);
+const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+scene.add(new THREE.Mesh(geo, mat));
+
+const loader = new THREE.TextureLoader();
+const cache = {};
+function tex(id) {
+  if (!cache[id]) cache[id] = new Promise((res) => loader.load(SCENES[id].img, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; res(t);
+  }));
+  return cache[id];
+}
+
+let yaw = 0, pitch = 0, baseFov = 62, current = null, busy = false;
+const uToYaw = (u) => -(u - 0.5) * ARC;
+const spotPos = (s) => { const a = (s.u - 0.5) * ARC; return new THREE.Vector3(R * Math.sin(a), (0.5 - s.v) * H, -R * Math.cos(a)); };
+
+function limits() {
+  const vf = THREE.MathUtils.degToRad(camera.fov);
+  const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  const maxYaw = Math.max(0, ARC / 2 - hf / 2);
+  const maxPitch = Math.max(0, Math.atan(H / 2 / R) - vf / 2);
+  yaw = THREE.MathUtils.clamp(yaw, -maxYaw, maxYaw);
+  pitch = THREE.MathUtils.clamp(pitch, -maxPitch, maxPitch);
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); camera.aspect = w / h;
+  const maxFov = THREE.MathUtils.radToDeg(2 * Math.atan(H / 2 / R)) - 4; // never show past the picture edge
+  baseFov = Math.min(62, maxFov);
+  camera.fov = baseFov; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// hotspots as HTML, positioned every frame
+const spotsEl = document.getElementById("spots");
+let spotEls = [];
+function buildSpots() {
+  spotsEl.innerHTML = ""; spotEls = [];
+  for (const s of SCENES[current].spots) {
+    const b = document.createElement("button");
+    b.className = "spot"; b.setAttribute("aria-label", s.label);
+    b.innerHTML = `<span class="ring"></span><span class="lb">${s.label}</span>`;
+    b.addEventListener("click", (e) => { e.stopPropagation(); go(s.go, s); });
+    spotsEl.appendChild(b); spotEls.push([b, spotPos(s)]);
+  }
+}
+const v3 = new THREE.Vector3();
+function placeSpots() {
+  for (const [b, p] of spotEls) {
+    v3.copy(p).project(camera);
+    const on = v3.z < 1 && Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1;
+    b.style.display = on ? "" : "none";
+    if (on) b.style.transform = `translate(${(v3.x * 0.5 + 0.5) * innerWidth}px, ${(-v3.y * 0.5 + 0.5) * innerHeight}px) translate(-50%, -23px)`;
+  }
+}
+
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+function tween(ms, fn) { return new Promise((res) => { const t0 = performance.now(); const f = (n) => { const t = Math.min(1, (n - t0) / ms); fn(ease(t)); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); }); }
+
+const fade = document.getElementById("fade");
+async function go(id, from = null) {
+  if (busy || id === current) return; busy = true;
+  const next = tex(id);
+  if (current && from) {
+    // turn to the door and walk into it
+    const y0 = yaw, p0 = pitch, y1 = uToYaw(from.u), p1 = -Math.atan(((0.5 - from.v) * H) / R) * -1;
+    await tween(520, (t) => { yaw = y0 + (y1 - y0) * t; pitch = p0 + (p1 - p0) * t; });
+    fade.classList.add("on");
+    await tween(480, (t) => { camera.fov = baseFov - 34 * t; camera.updateProjectionMatrix(); });
+  } else if (current) { fade.classList.add("on"); await tween(320, () => {}); }
+  mat.map = await next; mat.needsUpdate = true;
+  current = id; document.getElementById("where").textContent = SCENES[id].name;
+  history.replaceState(null, "", "#" + id);
+  yaw = uToYaw(SCENES[id].face); pitch = 0; buildSpots();
+  camera.fov = baseFov - 12; camera.updateProjectionMatrix();
+  fade.classList.remove("on");
+  await tween(800, (t) => { camera.fov = baseFov - 12 + 12 * t; camera.updateProjectionMatrix(); });
+  busy = false;
+  for (const s of SCENES[id].spots) tex(s.go); // preload the next rooms
+}
+
+// look around: drag, wheel, arrows
+let down = null, idle = 0;
+view.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, yaw, pitch }; view.classList.add("drag"); view.setPointerCapture(e.pointerId); hideHint(); });
+view.addEventListener("pointermove", (e) => {
+  if (!down) return;
+  const k = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
+  yaw = down.yaw + (e.clientX - down.x) * k; pitch = down.pitch + (e.clientY - down.y) * k; idle = 0;
+});
+const up = () => { down = null; view.classList.remove("drag"); };
+view.addEventListener("pointerup", up); view.addEventListener("pointercancel", up);
+addEventListener("keydown", (e) => {
+  if (KEYS[e.key]) go(KEYS[e.key]);
+  if (e.key === "ArrowLeft") yaw += 0.12; if (e.key === "ArrowRight") yaw -= 0.12;
+  if (e.key === "ArrowUp") pitch += 0.08; if (e.key === "ArrowDown") pitch -= 0.08;
+  idle = 0;
+});
+const hint = document.getElementById("hint");
+function hideHint() { hint.classList.add("gone"); }
+setTimeout(hideHint, 5000);
+
+// suite pill
+const suite = document.getElementById("suite"), sb = document.getElementById("suiteBtn");
+sb.addEventListener("click", () => { const o = suite.classList.toggle("open"); sb.setAttribute("aria-expanded", o); });
+
+let last = performance.now();
+renderer.setAnimationLoop((now) => {
+  const dt = (now - last) / 1000; last = now; idle += dt;
+  if (!down && !busy && idle > 6) yaw += Math.sin(now / 5200) * 0.0009; // gentle drift when idle
+  limits();
+  camera.rotation.set(pitch, yaw, 0);
+  renderer.render(scene, camera);
+  placeSpots();
+});
+
+const start = KEYS[location.hash.slice(1)] || (SCENES[location.hash.slice(1)] ? location.hash.slice(1) : "compound");
+go(start).then(() => document.getElementById("loader").classList.add("done"));
+</script>
+</body>
+</html>
